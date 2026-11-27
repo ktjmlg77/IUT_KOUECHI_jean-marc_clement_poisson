@@ -120,32 +120,52 @@ namespace ExtendedSerialPort_NS
             byte[] buffer = new byte[4096];
 
             //On lance une action asynchrone de lecture sur le port série
-            Action kickoffRead = null;
-            kickoffRead = (Action)(() => BaseStream.BeginRead(buffer, 0, buffer.Length, delegate (IAsyncResult ar)
+            Action? kickoffRead = null;
+            kickoffRead = (Action)(() =>
             {
-                //try
+                try
                 {
-                    //On récupère le buffer avec les datas dispo
-                    int count = BaseStream.EndRead(ar);
-                    byte[] dst = new byte[count];
-                    Buffer.BlockCopy(buffer, 0, dst, 0, count);
-                    //On lance un évènement OnDatReceived
-                    OnDataReceived(dst);
+                    BaseStream.BeginRead(buffer, 0, buffer.Length, delegate (IAsyncResult ar)
+                    {
+                        try
+                        {
+                            //On récupère le buffer avec les datas dispo
+                            int count = BaseStream.EndRead(ar);
+                            byte[] dst = new byte[count];
+                            Buffer.BlockCopy(buffer, 0, dst, 0, count);
+                            //On lance un évènement OnDatReceived
+                            OnDataReceived(dst);
+                        }
+                        catch (Exception exception)
+                        {
+                            //Port débranché / fermé : on NE laisse PAS l'exception tuer le processus
+                            Console.WriteLine("OptimizedSerialPort exception ! " + exception.Message);
+                            PerteDeConnexion();
+                            return;
+                        }
+                        if (IsSerialPortConnected)
+                        {
+                            //Si on est connecté, on relance l'acquisition en boucle
+                            kickoffRead!();
+                        }
+                    }, null);
                 }
-                //catch (Exception exception)
-                //{
-                //    //SI le port ne répond pas
-                //    Console.WriteLine("OptimizedSerialPort exception !");
-                //    IsSerialPortConnected = false;
-                //}
-                if (IsSerialPortConnected)
+                catch (Exception exception)
                 {
-                    //Si on est connecté, on relance l'acquisition en boucle
-                    kickoffRead();
+                    Console.WriteLine("OptimizedSerialPort BeginRead exception ! " + exception.Message);
+                    PerteDeConnexion();
                 }
-            }, null));
+            });
 
             kickoffRead();
+        }
+
+        private void PerteDeConnexion()
+        {
+            IsSerialPortConnected = false;
+            try { base.Close(); } catch { }
+            //On relance la procédure de connexion (reconnexion automatique au rebranchement)
+            StartTryingToConnect();
         }
 
         //Input events
