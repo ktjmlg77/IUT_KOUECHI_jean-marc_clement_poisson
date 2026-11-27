@@ -9,6 +9,7 @@
 #include "Robot.h"
 #include "main.h"
 #include "ToolBox.h"
+#include "UART.h"
 volatile unsigned int stateRobot; // volatile : modifie dans l'ISR Timer4
 
 /*
@@ -262,6 +263,7 @@ int main(void) {
     InitTimer4();
     InitTimer23();
     InitADC1();
+    InitUART();
     LED_BLANCHE_1 = 0;
     LED_BLEUE_1 = 0;
      LED_BLEUE_2 = 0;
@@ -333,8 +335,11 @@ while(1) {
         LED_BLEUE_2 = 1;
     }else{
         LED_BLEUE_2 = 0;
-    }
+        }
 
+        SendMessageDirect((unsigned char*) "Bonjour", 7);
+        __delay32(40000000);
+    
 }
 
 }

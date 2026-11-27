@@ -1,3 +1,3 @@
-build/default/production/ADC.o: ADC.c adc.h
+build/default/production/ADC.o: ADC.c ADC.h
 
-adc.h:
+ADC.h:

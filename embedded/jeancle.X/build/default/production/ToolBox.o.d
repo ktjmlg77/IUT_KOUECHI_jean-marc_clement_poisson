@@ -1,3 +1,3 @@
-build/default/production/ToolBox.o: ToolBox.c Toolbox.h
+build/default/production/ToolBox.o: ToolBox.c ToolBox.h
 
-Toolbox.h:
+ToolBox.h:

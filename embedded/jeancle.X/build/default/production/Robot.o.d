@@ -1,6 +1,6 @@
-build/default/production/Robot.o: Robot.c robot.h PWM.h ToolBox.h IO.h
+build/default/production/Robot.o: Robot.c Robot.h PWM.h ToolBox.h IO.h
 
-robot.h:
+Robot.h:
 
 PWM.h:
 

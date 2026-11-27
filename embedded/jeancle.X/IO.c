@@ -30,7 +30,7 @@ void InitIO()
     
     _TRISJ10 = 0; //PWM Enable
     
-
+    
     
     //****** Moteurs ************************
 
@@ -42,6 +42,10 @@ void InitIO()
     // Gestion des pin remappables
     /****************************************************************************************************/
     UnlockIO(); // On unlock les registres d'entrées/sorties, ainsi que les registres des PPS
+    
+    _U1RXR1 = 78; //Remappe la RP... sur l?éentre Rx1
+    _RP79R = 0b00001; //Remappe la sortie Tx1 vers RP...
+
     
     //Assignation des remappable pins
         
