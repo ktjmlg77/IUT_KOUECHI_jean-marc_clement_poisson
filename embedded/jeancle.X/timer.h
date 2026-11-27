@@ -3,7 +3,7 @@
 void InitTimer23(void);
 void InitTimer1(void);
 void InitTimer4(void);
-extern unsigned long timestamp;
-extern unsigned long timestampFunction;
+extern volatile unsigned long timestamp;
+extern volatile unsigned long timestampFunction;
 
 #endif /* TIMER_H */

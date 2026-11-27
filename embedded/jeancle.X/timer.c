@@ -10,8 +10,8 @@
 
 unsigned char toggle = 0;
 uint32_t FCY = 60000000;
-unsigned long timestamp = 0;
-unsigned long timestampFunction = 0;
+volatile unsigned long timestamp = 0;
+volatile unsigned long timestampFunction = 0;
 
 void SetFreqTimer1(float freq) {
     T1CONbits.TCKPS = 0b00; //00 = 1:1 prescaler value
@@ -49,7 +49,7 @@ void SetFreqTimer4(float freq) {
 
 
 void InitTimer1(void) {
-    //Timer1 pour horodater les mesures (1ms)
+    //Timer1 a 500 Hz (2 ms) : rampe PWM + lancement des conversions ADC
     T1CONbits.TON = 0; // Disable Timer
     SetFreqTimer1(500);
     T1CONbits.TCS = 0; //clock source = internal clock
@@ -68,7 +68,7 @@ void __attribute__((interrupt, no_auto_psv)) _T1Interrupt(void) {
 
 
 void InitTimer4(void) {
-    //Timer1 pour horodater les mesures (1ms)
+    //Timer4 a 1 kHz (1 ms) : horodatage + machine a etats
     T4CONbits.TON = 0; // Disable Timer
     SetFreqTimer4(1000);
     T4CONbits.TCS = 0; //clock source = internal clock

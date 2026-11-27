@@ -9,7 +9,7 @@
 #include "Robot.h"
 #include "main.h"
 #include "ToolBox.h"
-unsigned int stateRobot;
+volatile unsigned int stateRobot; // volatile : modifie dans l'ISR Timer4
 
 /*
 #define Kex 130
@@ -64,23 +64,21 @@ unsigned char BuildObstacleWord(void) {
 // on pivote a droite (evite toute oscillation/indetermination).
 /****************************************************************************************************/
 void OperatingSystemLoop(void) {
-<<<<<<< Updated upstream
+    /* Phase de demarrage : 1 s d'attente apres appui sur BT1, moteurs a l'arret */
+    if (stateRobot == STATE_ATTENDRE) {
+        if (timestampFunction >= 1000) {
+            timestampFunction = 0; // le chrono des 60 s demarre au debut du mouvement
+            stateRobot = STATE_AVANCE;
+        }
+        return;
+    }
+
     unsigned char obstacleWord = BuildObstacleWord();
 
     switch (obstacleWord) {
 
         /* ---------------------- 0 capteur actif : rien ---------------------- */
         case 0b00000: // rien
-=======
-    switch (stateRobot) {
-        case STATE_ATTENDRE :
-            if(timestampFunction >= 1000){
-                stateRobot = PAS_D_OBSTACLE;
-                timestampFunction = 0;
-            }
-            break;
-        case PAS_D_OBSTACLE:
->>>>>>> Stashed changes
             PWMSetSpeedConsigne(VITESSE_CROISIERE, MOTEUR_DROIT);
             PWMSetSpeedConsigne(VITESSE_CROISIERE, MOTEUR_GAUCHE);
             stateRobot = STATE_AVANCE;
@@ -243,6 +241,17 @@ void OperatingSystemLoop(void) {
     }
 }
 
+/****************************************************************************************************/
+// Conversion d'une mesure ADC 12 bits en distance (cm) pour un telemetre Sharp
+// Protection : tension quasi nulle -> rien devant (evite la division par zero)
+/****************************************************************************************************/
+static float ConvertirAdcEnDistance(unsigned int adc) {
+    float volts = ((float) adc) * 3.3f / 4096.0f;
+    if (volts < 0.05f)
+        return 200.0f;
+    return 34.0f / volts - 5.0f;
+}
+
 int main(void) {
     //Initialisation oscillateur
     InitOscillator();
@@ -271,25 +280,28 @@ while(1) {
     if (ADCIsConversionFinished()) {
         ADCClearConversionFinishedFlag();
         unsigned int * result = ADCGetResult();
-        float volts = ((float) result [0])* 3.3 / 4096;
-        robotState.distanceTelemetreExtremGauche = 34 / volts - 5;
-        LED_BLANCHE_1 = (robotState.distanceTelemetreExtremGauche > 30) ? 0 : 1;
+        float dEG = ConvertirAdcEnDistance(result[0]);
+        float dG  = ConvertirAdcEnDistance(result[1]);
+        float dC  = ConvertirAdcEnDistance(result[2]);
+        float dD  = ConvertirAdcEnDistance(result[3]);
+        float dED = ConvertirAdcEnDistance(result[4]);
 
-        volts = ((float) result [1])* 3.3 / 4096;
-        robotState.distanceTelemetreGauche = 34 / volts - 5;
-        LED_BLEUE_1 = (robotState.distanceTelemetreGauche > 30) ? 0 : 1;
-        
-        volts = ((float) result [2])* 3.3 / 4096;
-        robotState.distanceTelemetreCentre = 34 / volts - 5;
-        LED_ORANGE_1 = (robotState.distanceTelemetreCentre > 30) ? 0 : 1;
+        /* Section critique : OperatingSystemLoop() (ISR Timer4) lit ces floats.
+           Un float fait 32 bits = 2 ecritures sur un dsPIC 16 bits : sans protection,
+           l'ISR peut lire une valeur a moitie ecrite. On masque T4 le temps de la copie. */
+        IEC1bits.T4IE = 0;
+        robotState.distanceTelemetreExtremGauche = dEG;
+        robotState.distanceTelemetreGauche = dG;
+        robotState.distanceTelemetreCentre = dC;
+        robotState.distanceTelemetreDroit = dD;
+        robotState.distanceTelemetreExtremDroit = dED;
+        IEC1bits.T4IE = 1;
 
-        volts = ((float) result [3])* 3.3 / 4096;
-        robotState.distanceTelemetreDroit = 34 / volts - 5;
-        LED_ROUGE_1 = (robotState.distanceTelemetreDroit > 30) ? 0 : 1;
-        
-        volts = ((float) result [4])* 3.3 / 4096;
-        robotState.distanceTelemetreExtremDroit = 34 / volts - 5;
-        LED_VERTE_1 = (robotState.distanceTelemetreExtremDroit > 30) ? 0 : 1;
+        LED_BLANCHE_1 = (dEG > 30) ? 0 : 1;
+        LED_BLEUE_1   = (dG  > 30) ? 0 : 1;
+        LED_ORANGE_1  = (dC  > 30) ? 0 : 1;
+        LED_ROUGE_1   = (dD  > 30) ? 0 : 1;
+        LED_VERTE_1   = (dED > 30) ? 0 : 1;
     }
     
     if(robotState.robotActif){
@@ -302,8 +314,9 @@ while(1) {
         PWMSetSpeedConsigne(0, MOTEUR_GAUCHE);
             
         if(BT1){
-            robotState.robotActif = 1;
             stateRobot = STATE_ATTENDRE;
+            timestampFunction = 0;
+            robotState.robotActif = 1; // en dernier
         }
             
         timestampFunction = 0;
@@ -446,3 +459,4 @@ void consigneEvitement(void) {
 void SetNextRobotStateInAutomaticMode() {
     unsigned char positionObstacle = PAS_D_OBSTACLE;
     //
+*/
