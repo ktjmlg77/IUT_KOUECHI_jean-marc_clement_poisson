@@ -4,4 +4,4 @@
 void InitUART(void);
 void SendMessageDirect(unsigned char* message, int length);
 
-#endif /* UART_H */
+#endif /* UART_H */s
